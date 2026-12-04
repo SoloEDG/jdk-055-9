@@ -1,6 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { Mixer } from "../../../shared/document";
-export function useAudioMonitor(mixer: Mixer, time: number, enabled: boolean) {
+export function useAudioMonitor(
+  mixer: Mixer,
+  time: number,
+  enabled: boolean,
+  rate = 1,
+) {
   const engine = useRef<{
     context: AudioContext;
     gains: GainNode[];
@@ -34,7 +39,20 @@ export function useAudioMonitor(mixer: Mixer, time: number, enabled: boolean) {
   useEffect(() => {
     const current = engine.current;
     if (!current) return;
-    const pulse = 0.55 + Math.sin(time * 3.2) * 0.2;
+    // 慢放时声音跟随画面：频率随播放速率降低，避免接头处重唱同一句
+    const base = [110, 220, 329.63];
+    current.oscillators.forEach((oscillator, index) => {
+      oscillator.frequency.setTargetAtTime(
+        base[index] * rate,
+        current.context.currentTime,
+        0.03,
+      );
+    });
+  }, [rate, enabled]);
+  useEffect(() => {
+    const current = engine.current;
+    if (!current) return;
+    const pulse = 0.55 + Math.sin(time * 3.2 * rate) * 0.2;
     [mixer.music, mixer.voice, mixer.ambience].forEach((gain, index) => {
       current.gains[index].gain.setTargetAtTime(
         gain * mixer.master * 0.06 * pulse,
@@ -42,5 +60,5 @@ export function useAudioMonitor(mixer: Mixer, time: number, enabled: boolean) {
         0.025,
       );
     });
-  }, [mixer, time, enabled]);
+  }, [mixer, time, rate, enabled]);
 }

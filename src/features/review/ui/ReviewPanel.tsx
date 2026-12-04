@@ -2,6 +2,7 @@ import type { Cue } from "../../../shared/document";
 import { timecode } from "../../../shared/time";
 import { nearestCue } from "../model/review";
 import { downloadProgram } from "../lib/downloadProgram";
+import type { AirLogEntry } from "../planner";
 export function ReviewPanel({
   cues,
   duration,
@@ -9,6 +10,7 @@ export function ReviewPanel({
   review,
   seek,
   live,
+  airLog,
 }: {
   cues: Cue[];
   duration: number;
@@ -16,6 +18,7 @@ export function ReviewPanel({
   review: boolean;
   seek: (value: number) => void;
   live: () => void;
+  airLog: AirLogEntry[];
 }) {
   return (
     <section className="review-panel">
@@ -36,7 +39,7 @@ export function ReviewPanel({
           {timecode(time)} / {timecode(duration)}
         </span>
         <button onClick={live}>返回直播</button>
-        <button onClick={() => downloadProgram(cues, duration)}>下载节目记录</button>
+        <button onClick={() => downloadProgram(cues, duration, airLog)}>下载节目记录</button>
       </div>
       <ol className="cue-list">
         {cues

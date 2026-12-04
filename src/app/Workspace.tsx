@@ -3,15 +3,16 @@ import { cameras, CameraBank, CameraCanvas } from "../features/cameras";
 import { GraphicsPanel, GraphicOverlay } from "../features/graphics";
 import { AudioPanel, useAudioMonitor } from "../features/audio";
 import { SwitcherPanel } from "../features/switcher";
-import { ReviewPanel } from "../features/review";
+import { AirLogPanel, ReplayPlannerPanel, ReviewPanel } from "../features/review";
 import { timecode } from "../shared/time";
 import { useStudio } from "./useStudio";
 export function Workspace() {
   const studio = useStudio();
   const [monitor, setMonitor] = useState(false);
-  useAudioMonitor(studio.output.mixer, studio.outputTime, monitor && studio.running);
+  useAudioMonitor(studio.audioMixer, studio.outputTime, monitor && studio.running, studio.audioRate);
   const previewCamera = cameras.find((camera) => camera.id === studio.preview)!;
   const programCamera = cameras.find((camera) => camera.id === studio.output.camera)!;
+  const pgmMode = studio.session ? "SLO-MO · 慢放回看" : studio.review ? "REVIEW · 回看" : "PGM · 直播";
   return (
     <div className="studio-app">
       <header>
@@ -37,8 +38,9 @@ export function Workspace() {
           </section>
           <section className="monitor program-monitor">
             <h2>
-              <span>{studio.review ? "REVIEW · 回看" : "PGM · 直播"}</span>
+              <span>{pgmMode}</span>
               {programCamera.name}
+              {studio.session && <em className="replay-badge mono">源 {timecode(studio.outputTime)}</em>}
             </h2>
             <div className="video-frame">
               <CameraCanvas camera={programCamera} time={studio.outputTime} label="节目画面" />
@@ -61,6 +63,14 @@ export function Workspace() {
               take={studio.take}
               canTake={!studio.review}
             />
+            <ReplayPlannerPanel
+              now={studio.time}
+              session={studio.session}
+              sessionElapsed={studio.sessionElapsed}
+              outputTime={studio.outputTime}
+              onStart={studio.startReplay}
+              onAbort={studio.abortReplay}
+            />
             <ReviewPanel
               cues={studio.cues}
               duration={studio.time}
@@ -68,7 +78,9 @@ export function Workspace() {
               review={studio.review}
               seek={studio.seek}
               live={studio.live}
+              airLog={studio.airLog}
             />
+            <AirLogPanel airLog={studio.airLog} />
           </div>
           <aside>
             <GraphicsPanel
